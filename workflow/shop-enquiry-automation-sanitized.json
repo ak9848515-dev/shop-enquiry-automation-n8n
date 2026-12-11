@@ -1,0 +1,150 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Shop Inquiry and Feedback Form (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_TAB_ID",
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HCAKV1ZA1nikg0mOOumMgTvd9WuEvejF-2qGXuHFVFE/edit#gid=1295482227"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "c9bd73d3-9285-4642-863b-c61518b57fad",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New Inquiry\nName: {{ $('Google Sheets Trigger').item.json['What is your full name?'] }}\nPhone: {{ $('Google Sheets Trigger').item.json['Phone number'] }}\nEmail: {{ $('Google Sheets Trigger').item.json['What is your email address?'] }}\nInterested in: {{ $('Google Sheets Trigger').item.json['What type of products are you primarily interested in purchasing?'] }}\nTime: {{ $('Google Sheets Trigger').item.json.Timestamp }}",
+        "additionalFields": {}
+      },
+      "id": "caf60c3c-3ae0-481d-9da2-cab8245d0c15",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_API_HOST/leads/intake",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"lead_id\": \"{{ $json['Timestamp'] }}\",\n  \"customer_name\": \"{{ $json['What is your full name?'] }}\",\n  \"business_name\": \"{{ $json['What is your full name?'] }} Store\",\n  \"phone\": \"{{ String($json['Phone number']) }}\",\n  \"city\": \"Online Enquiry\",\n  \"order_tier\": \"wholesale\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f5196263-a5ee-46a4-9906-9987b0e083a0",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "15b08849-2333-4292-919c-d65f7c0c0daf",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "accepted",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7db458cf-5895-4f2f-b492-703f22dadd0f",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
